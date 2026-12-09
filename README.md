@@ -37,10 +37,10 @@ In this mode, the rover detects obstacles in its path and determines an alternat
 ## 💻 Software & Technologies
 
 - Arduino IDE
-- Embedded C/C++
+- Embedded C
 - ESP32
 - Embedded Systems
-- Robotics
+- Flutter
 
 ## 📸 Project Gallery
 
