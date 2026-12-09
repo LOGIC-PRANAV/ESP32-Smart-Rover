@@ -1,20 +1,6 @@
-/*
-  Autonomous 4WD ESP32 Rover - sensor mounted at the BACK
-  Sensor stays CENTERED while driving. Servo moves only to look left/right.
-  Flow: drive (sensor at center, continuous readings) -> obstacle <= 25 cm ->
-        STOP at once -> back up a little -> look left & right ->
-        turn toward open side -> servo back to center -> drive again
-  Serial Monitor: 115200 baud. Library: ESP32Servo
-
-  Pins:
-    Servo signal -> GPIO18
-    HC-SR04 TRIG -> GPIO15
-    HC-SR04 ECHO -> GPIO4 (via 2k series resistor)
-*/
-
 #include <ESP32Servo.h>
 
-// ---------- Motor driver pins ----------
+//  Motor driver pins 
 // Channel A = physical RIGHT side motors, Channel B = physical LEFT side motors
 #define PWMA 33
 #define AIN1 26
@@ -24,12 +10,12 @@
 #define BIN2 12
 #define PWMB 13
 
-// ---------- Sensor / servo pins ----------
+//  Sensor / servo pins
 #define SERVO_PIN 18
 #define TRIG_PIN  15
 #define ECHO_PIN  4
 
-// ---------- Tunables ----------
+//  Tunables 
 const bool SENSOR_AT_BACK = true;  // true = sensor faces the rear of the rover
 const int  SPEED_FWD      = 190;
 const int  SPEED_TURN     = 200;
@@ -56,7 +42,7 @@ int servoPos = SERVO_CENTER;
 int hits = 0;                      // consecutive obstacle readings
 unsigned long lastPing = 0;
 
-// ---------- Smooth servo movement ----------
+//  Smooth servo movement 
 void smoothMove(int target) {
   target = constrain(target, 0, 180);
   while (servoPos != target) {
@@ -68,7 +54,7 @@ void smoothMove(int target) {
   }
 }
 
-// ---------- PWM helper (ESP32 core 2.x and 3.x) ----------
+//  PWM helper (ESP32 core 2.x and 3.x) 
 #if defined(ESP_ARDUINO_VERSION_MAJOR) && ESP_ARDUINO_VERSION_MAJOR >= 3
   void pwmSetup() { ledcAttach(PWMA, 1000, 8); ledcAttach(PWMB, 1000, 8); }
   void pwmWrite(int pin, int duty) { ledcWrite(pin, duty); }
@@ -80,7 +66,7 @@ void smoothMove(int target) {
   void pwmWrite(int pin, int duty) { ledcWrite(pin == PWMA ? 8 : 9, duty); }
 #endif
 
-// ---------- Physical channel control (speed -255..255) ----------
+//  Physical channel control (speed -255..255) 
 void chanA(int speed) {            // physical right side
   if (INVERT_A) speed = -speed;
   digitalWrite(AIN1, speed > 0);
@@ -95,7 +81,7 @@ void chanB(int speed) {            // physical left side
   pwmWrite(PWMB, abs(speed));
 }
 
-// ---------- Logical drive: "forward" = toward the sensor ----------
+//  Logical drive: "forward" = toward the sensor
 void drive(int left, int right) {
   if (SENSOR_AT_BACK) { chanA(-left); chanB(-right); }
   else                { chanB(left);  chanA(right);  }
@@ -107,8 +93,8 @@ void backward()   { drive(-SPEED_FWD, -SPEED_FWD); }
 void pivotLeft()  { drive(-SPEED_TURN, SPEED_TURN); }
 void pivotRight() { drive(SPEED_TURN, -SPEED_TURN); }
 
-// ---------- Ultrasonic ----------
-// Fast single reading used while driving (short timeout, no extra delays)
+//  Ultrasonic 
+
 int readFastCm() {
   digitalWrite(TRIG_PIN, LOW);
   delayMicroseconds(2);
@@ -116,7 +102,7 @@ int readFastCm() {
   delayMicroseconds(10);
   digitalWrite(TRIG_PIN, LOW);
   long dur = pulseIn(ECHO_PIN, HIGH, PING_TIMEOUT_US);
-  if (dur == 0) return 200;        // no echo in range = far
+  if (dur == 0) return 200;       
   return (int)(dur * 0.0343 / 2);
 }
 
@@ -141,7 +127,7 @@ long distanceCm() {
 
 long lookAt(int angle) {
   smoothMove(angle);
-  delay(120);                      // let the servo settle
+  delay(120);                      //  servo settle
   return distanceCm();
 }
 
@@ -155,7 +141,7 @@ void turnAndRecenter(bool left, int turnMs) {
   stopMotors();
 }
 
-// ---------- Avoidance routine ----------
+//  Avoidance routine 
 void avoidObstacle() {
   // 1. stop immediately
   stopMotors();
